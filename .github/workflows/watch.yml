@@ -1,0 +1,36 @@
+# Aachen termin watcher until 2027-01-03. Read-only. Delete this repo after.
+name: termin watch
+on:
+  schedule:
+    - cron: "*/20 * * * *"
+  workflow_dispatch:
+    inputs:
+      test_mail:
+        description: "1 = send one test mail and stop"
+        default: "0"
+concurrency:
+  group: termin
+  cancel-in-progress: false
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 58
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        with:
+          path: state
+          key: termin-${{ github.run_id }}
+          restore-keys: termin-
+      - name: check
+        env:
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          MAIL_TO: ${{ secrets.MAIL_TO }}
+          TEST_MAIL: ${{ github.event.inputs.test_mail }}
+        run: python3 check.py
+      - uses: actions/cache/save@v4
+        if: always() && hashFiles('state/last.txt') != ''
+        with:
+          path: state
+          key: termin-${{ github.run_id }}
