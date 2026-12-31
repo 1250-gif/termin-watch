@@ -11,6 +11,9 @@ on:
 concurrency:
   group: ${{ github.event.inputs.test_mail == '1' && 'test' || 'watch' }}
   cancel-in-progress: false
+permissions:
+  contents: read
+  actions: write
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -36,3 +39,12 @@ jobs:
         with:
           path: state
           key: watch-${{ github.run_id }}
+      # GitHub runs the cron hours apart, so each run starts the next one itself
+      - name: start next run
+        if: always() && github.event.inputs.test_mail != '1' && !cancelled()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 check.py --pending || exit 0
+          sleep ${{ job.status == 'success' && 60 || 900 }}
+          gh workflow run watch.yml --ref main

@@ -101,4 +101,6 @@ def main():
 
 
 if __name__ == "__main__":
+    if "--pending" in sys.argv:
+        sys.exit(0 if any(active(j) for j in jobs()) else 1)
     test() if os.environ.get("TEST_MAIL") == "1" else main()

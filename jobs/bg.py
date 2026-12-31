@@ -1,5 +1,5 @@
 """Berlinische Galerie: online time slots for one date. Read-only, never books."""
-import os, re
+import os
 
 NAME, LABEL = "bg", "베를리니셰 갈러리 1/3"
 UNTIL = "2027-01-03 15:00"
@@ -20,7 +20,7 @@ def check():
             page.goto(URL, wait_until="networkidle", timeout=60000)
             page.wait_for_timeout(3000)
             page.evaluate("() => document.querySelector('.cookiebanner')?.remove()")
-            page.get_by_text(re.compile(r"^\s*\w\w\., \d\d\.\d\d\.20\d\d\s*$")).first.click(force=True, timeout=15000)
+            page.locator("input#tw-choose-date").first.click(force=True, timeout=15000)
             page.locator(f'button[data-date="{DATE}"]').first.wait_for(timeout=15000)
             page.wait_for_timeout(3000)
             days = page.evaluate("""() => [...document.querySelectorAll('button[data-date]')]
