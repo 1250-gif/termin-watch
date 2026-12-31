@@ -1,15 +1,15 @@
-# Aachen termin watcher until 2027-01-03. Read-only. Delete this repo after.
-name: termin watch
+# Shared read-only watcher (see README.md).
+name: watch
 on:
   schedule:
     - cron: "*/20 * * * *"
   workflow_dispatch:
     inputs:
       test_mail:
-        description: "1 = send one test mail and stop"
+        description: "1 = send test mails, read each site once, stop"
         default: "0"
 concurrency:
-  group: termin
+  group: ${{ github.event.inputs.test_mail == '1' && 'test' || 'watch' }}
   cancel-in-progress: false
 jobs:
   check:
@@ -20,17 +20,19 @@ jobs:
       - uses: actions/cache/restore@v4
         with:
           path: state
-          key: termin-${{ github.run_id }}
-          restore-keys: termin-
+          key: watch-${{ github.run_id }}
+          restore-keys: watch-
+      - name: browser
+        run: pip install --quiet playwright && python -m playwright install --with-deps chromium > /dev/null
       - name: check
         env:
           GMAIL_USER: ${{ secrets.GMAIL_USER }}
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
           MAIL_TO: ${{ secrets.MAIL_TO }}
           TEST_MAIL: ${{ github.event.inputs.test_mail }}
-        run: python3 check.py
+        run: python3 -u check.py
       - uses: actions/cache/save@v4
-        if: always() && hashFiles('state/last.txt') != ''
+        if: always() && github.event.inputs.test_mail != '1' && hashFiles('state/*.json') != ''
         with:
           path: state
-          key: termin-${{ github.run_id }}
+          key: watch-${{ github.run_id }}
